@@ -526,6 +526,73 @@ function toggleAllSolutions(reveal) {
 
 var currentModFilter = 'all';
 var currentTypeFilter = 'all';
+var currentViewMode = 'module';
+
+var EXAM_NOTEBOOKS = [
+  { id: 'nb1', title: 'Notebook 1', subtitle: 'Foundations & Neural Networks', mods: ['1', '2'] },
+  { id: 'nb2', title: 'Notebook 2', subtitle: 'Data Preprocessing & Classical ML', mods: ['3', '4'] },
+  { id: 'nb3', title: 'Notebook 3', subtitle: 'Ensembles, Feature Importance & Evaluation', mods: ['5'] },
+  { id: 'nb4', title: 'Notebook 4', subtitle: 'Unsupervised Learning, LLMs & RAG', mods: ['6', '7'] }
+];
+
+function getNotebookIndexForMod(mod) {
+  var m = String(mod || '').trim();
+  for (var i = 0; i < EXAM_NOTEBOOKS.length; i++) {
+    if (EXAM_NOTEBOOKS[i].mods.indexOf(m) !== -1) return i;
+  }
+  return 0;
+}
+
+function setViewMode(mode) {
+  currentViewMode = mode;
+  var moduleSections = document.querySelectorAll('.pp-module-section');
+  var examContainer = document.getElementById('examNotebooksContainer');
+
+  if (mode === 'exam') {
+    if (!examContainer) {
+      examContainer = document.createElement('div');
+      examContainer.id = 'examNotebooksContainer';
+      var firstSection = moduleSections[0];
+      if (firstSection && firstSection.parentNode) {
+        firstSection.parentNode.insertBefore(examContainer, firstSection);
+      }
+      EXAM_NOTEBOOKS.forEach(function(nb) {
+        var sec = document.createElement('div');
+        sec.className = 'pp-exam-notebook-section';
+        sec.setAttribute('data-notebook', nb.id);
+        sec.style.marginBottom = '2rem';
+        var hdr = document.createElement('div');
+        hdr.className = 'pp-module-header';
+        hdr.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:0.85rem 1.25rem;margin-bottom:1rem;border-radius:12px;background:var(--surface-2, #f1f5f9);border-left:4px solid var(--accent, #0f766e);';
+        hdr.innerHTML = '<div><strong style="font-size:1.1rem;">' + nb.title + '</strong> <span style="opacity:0.75;font-size:0.95rem;margin-left:0.5rem;">— ' + nb.subtitle + '</span></div>';
+        sec.appendChild(hdr);
+        examContainer.appendChild(sec);
+      });
+    }
+
+    var cards = document.querySelectorAll('.pp-qcard');
+    cards.forEach(function(card) {
+      if (!card._origSection) {
+        card._origSection = card.closest('.pp-module-section');
+      }
+      var nbIdx = getNotebookIndexForMod(card.getAttribute('data-mod'));
+      var targetSec = examContainer.querySelector('[data-notebook="' + EXAM_NOTEBOOKS[nbIdx].id + '"]');
+      if (targetSec) targetSec.appendChild(card);
+    });
+
+    moduleSections.forEach(function(sec) { sec.style.display = 'none'; });
+    examContainer.style.display = 'block';
+  } else {
+    var cards = document.querySelectorAll('.pp-qcard');
+    cards.forEach(function(card) {
+      if (card._origSection) {
+        card._origSection.appendChild(card);
+      }
+    });
+    if (examContainer) examContainer.style.display = 'none';
+  }
+  applyFilters();
+}
 
 function setupFilterEvents() {
   var modBtns = document.querySelectorAll('#modFilters .pp-filter-btn');
@@ -547,6 +614,30 @@ function setupFilterEvents() {
       applyFilters();
     });
   });
+
+  var typeFiltersEl = document.getElementById('typeFilters');
+  if (typeFiltersEl && !document.getElementById('viewFilters')) {
+    var typeRow = typeFiltersEl.parentElement;
+    var viewRow = document.createElement('div');
+    viewRow.className = typeRow.className;
+    viewRow.style.cssText = typeRow.style.cssText;
+    viewRow.innerHTML =
+      '<span class="pp-filter-label" style="font-weight:700;font-size:0.8rem;letter-spacing:0.05em;margin-right:0.5rem;">VIEW:</span>' +
+      '<div id="viewFilters" style="display:inline-flex;flex-wrap:wrap;gap:0.4rem;">' +
+        '<button type="button" class="pp-filter-btn active" data-view="module">By Module</button>' +
+        '<button type="button" class="pp-filter-btn" data-view="exam">Exam Sections (4 Notebooks)</button>' +
+      '</div>';
+    typeRow.parentNode.insertBefore(viewRow, typeRow.nextSibling);
+
+    var viewBtns = viewRow.querySelectorAll('#viewFilters .pp-filter-btn');
+    viewBtns.forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        viewBtns.forEach(function(b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        setViewMode(btn.getAttribute('data-view'));
+      });
+    });
+  }
 }
 
 function applyFilters() {
@@ -579,7 +670,7 @@ function applyFilters() {
   });
 
   // Check section visibility
-  var sections = document.querySelectorAll('.pp-module-section');
+  var sections = document.querySelectorAll(currentViewMode === 'exam' ? '.pp-exam-notebook-section' : '.pp-module-section');
   sections.forEach(function(sec) {
     var hasVisible = Array.from(sec.querySelectorAll('.pp-qcard')).some(function(c) {
       return c.style.display !== 'none';
