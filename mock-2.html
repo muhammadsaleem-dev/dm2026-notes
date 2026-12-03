@@ -625,9 +625,9 @@
     }
 
     function updateSidebarView(mode) {
-      var firstLink = document.querySelector('.sidebar-q-link');
-      if (!firstLink || !firstLink.parentNode) return;
-      var sidebarList = firstLink.parentNode;
+      var allLinks = Array.from(document.querySelectorAll('.sidebar-q-link'));
+      if (!allLinks.length) return;
+      var sidebarContainer = allLinks[0].parentNode.parentNode;
       var examSidebar = document.getElementById('examSidebarGroups');
 
       if (mode === 'exam') {
@@ -645,28 +645,28 @@
             grp.appendChild(lbl);
             examSidebar.appendChild(grp);
           });
-          sidebarList.parentNode.insertBefore(examSidebar, sidebarList.nextSibling);
+          sidebarContainer.appendChild(examSidebar);
         }
-        Array.from(sidebarList.querySelectorAll('.sidebar-q-link')).forEach(function (link) {
-          if (!link._origSidebarParent) link._origSidebarParent = sidebarList;
+        allLinks.forEach(function (link) {
+          if (!link._origSidebarParent) link._origSidebarParent = link.parentNode;
           if (link._origNextSibling === undefined) link._origNextSibling = link.nextSibling;
+          link._origSidebarParent.style.display = 'none';
           var txt = (link.innerText || '').toUpperCase();
           var idx = /\bN1\.2\b|\bNB1\b/.test(txt) ? 0 : /\bN2\.2\b|\bNB2\b/.test(txt) ? 1 : /\bN3\.2\b|\bNB3\b/.test(txt) ? 2 : 3;
           var targetGrp = examSidebar.querySelector('[data-nb="' + EXAM_NOTEBOOKS[idx].id + '"]');
           if (targetGrp) targetGrp.appendChild(link);
         });
-        sidebarList.style.display = 'none';
         examSidebar.style.display = 'block';
       } else {
         if (examSidebar) {
-          Array.from(examSidebar.querySelectorAll('.sidebar-q-link')).forEach(function (link) {
+          allLinks.forEach(function (link) {
             if (link._origSidebarParent) {
               link._origSidebarParent.insertBefore(link, link._origNextSibling || null);
+              link._origSidebarParent.style.display = '';
             }
           });
           examSidebar.style.display = 'none';
         }
-        sidebarList.style.display = '';
       }
     }
 
