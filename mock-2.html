@@ -535,8 +535,13 @@ var EXAM_NOTEBOOKS = [
   { id: 'nb4', title: 'Notebook 4', subtitle: 'Unsupervised Learning, LLMs & RAG', mods: ['6', '7'] }
 ];
 
-function getNotebookIndexForMod(mod) {
-  var m = String(mod || '').trim();
+function getNotebookIndexForCard(card) {
+  var txt = (card.innerText || '').toUpperCase();
+  if (/\bN1\.2\b|\bNB1\b/.test(txt)) return 0;
+  if (/\bN2\.2\b|\bNB2\b/.test(txt)) return 1;
+  if (/\bN3\.2\b|\bNB3\b/.test(txt)) return 2;
+  if (/\bN4\.2\b|\bNB4\b/.test(txt)) return 3;
+  var m = String(card.getAttribute('data-mod') || '').trim();
   for (var i = 0; i < EXAM_NOTEBOOKS.length; i++) {
     if (EXAM_NOTEBOOKS[i].mods.indexOf(m) !== -1) return i;
   }
@@ -575,7 +580,7 @@ function setViewMode(mode) {
       if (!card._origSection) {
         card._origSection = card.closest('.pp-module-section');
       }
-      var nbIdx = getNotebookIndexForMod(card.getAttribute('data-mod'));
+      var nbIdx = getNotebookIndexForCard(card);
       var targetSec = examContainer.querySelector('[data-notebook="' + EXAM_NOTEBOOKS[nbIdx].id + '"]');
       if (targetSec) targetSec.appendChild(card);
     });
