@@ -587,6 +587,7 @@ function setViewMode(mode) {
 
     moduleSections.forEach(function(sec) { sec.style.display = 'none'; });
     examContainer.style.display = 'block';
+    updateSidebarView('exam');
   } else {
     var cards = document.querySelectorAll('.pp-qcard');
     cards.forEach(function(card) {
@@ -595,8 +596,55 @@ function setViewMode(mode) {
       }
     });
     if (examContainer) examContainer.style.display = 'none';
+    updateSidebarView('module');
   }
   applyFilters();
+}
+
+function updateSidebarView(mode) {
+  var firstLink = document.querySelector('.sidebar-q-link');
+  if (!firstLink || !firstLink.parentNode) return;
+  var sidebarList = firstLink.parentNode;
+  var examSidebar = document.getElementById('examSidebarGroups');
+
+  if (mode === 'exam') {
+    if (!examSidebar) {
+      examSidebar = document.createElement('div');
+      examSidebar.id = 'examSidebarGroups';
+      EXAM_NOTEBOOKS.forEach(function(nb) {
+        var grp = document.createElement('div');
+        grp.className = 'exam-sidebar-group';
+        grp.setAttribute('data-nb', nb.id);
+        var lbl = document.createElement('div');
+        lbl.className = 'sidebar-section-title';
+        lbl.style.cssText = 'font-size:0.7rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;opacity:0.65;margin:0.85rem 0 0.35rem 0;';
+        lbl.textContent = nb.title.toUpperCase();
+        grp.appendChild(lbl);
+        examSidebar.appendChild(grp);
+      });
+      sidebarList.parentNode.insertBefore(examSidebar, sidebarList.nextSibling);
+    }
+    Array.from(sidebarList.querySelectorAll('.sidebar-q-link')).forEach(function(link) {
+      if (!link._origSidebarParent) link._origSidebarParent = sidebarList;
+      if (link._origNextSibling === undefined) link._origNextSibling = link.nextSibling;
+      var txt = (link.innerText || '').toUpperCase();
+      var idx = /\bN1\.2\b|\bNB1\b/.test(txt) ? 0 : /\bN2\.2\b|\bNB2\b/.test(txt) ? 1 : /\bN3\.2\b|\bNB3\b/.test(txt) ? 2 : 3;
+      var targetGrp = examSidebar.querySelector('[data-nb="' + EXAM_NOTEBOOKS[idx].id + '"]');
+      if (targetGrp) targetGrp.appendChild(link);
+    });
+    sidebarList.style.display = 'none';
+    examSidebar.style.display = 'block';
+  } else {
+    if (examSidebar) {
+      Array.from(examSidebar.querySelectorAll('.sidebar-q-link')).forEach(function(link) {
+        if (link._origSidebarParent) {
+          link._origSidebarParent.insertBefore(link, link._origNextSibling || null);
+        }
+      });
+      examSidebar.style.display = 'none';
+    }
+    sidebarList.style.display = '';
+  }
 }
 
 function setupFilterEvents() {
